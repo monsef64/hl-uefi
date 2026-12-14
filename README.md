@@ -10,22 +10,30 @@ This is a source release. You'll build the EFI application on Windows and supply
 
 | To build | To play |
 | --- | --- |
-| Windows x64, Git, Visual Studio Build Tools with the C++ workload and x64 MASM (`ml64`), CMake, Ninja, Python 3.10+ and NASM | An x64 UEFI Shell, a writable FAT32 USB drive and your Half-Life game files |
+| Windows x64 with the [build tools below](#build-on-windows) | An x64 UEFI Shell, a writable FAT32 USB drive and your Half-Life game files |
 | Internet access for the first build | Firmware with Graphics Output Protocol (GOP) and support for a USB boot-protocol keyboard and mouse |
-
-I built v0.1 with Visual Studio 2026 Build Tools (MSVC 14.51), CMake 4.3, Python 3.13 and NASM 2.16.03.
 
 ## Build on Windows
 
-Open an **x64 Native Tools Command Prompt** with Git, Python, CMake, Ninja and NASM on `PATH`. EDK II needs a short checkout path without spaces. From a directory such as `C:\src`, run:
+Install these tools once on the Windows machine or VM where you'll build the game. The [Windows build workflow](.github/workflows/build.yml) runs on Windows Server 2022 with Visual Studio 2022. Wine is untested.
 
-```bat
+1. Get **Build Tools for Visual Studio** from [Microsoft](https://visualstudio.microsoft.com/downloads/). In Visual Studio Installer, select **Desktop development with C++**. Include the MSVC x64/x86 tools (which provide `ml64`), a Windows SDK and **C++ CMake tools for Windows**. That last component includes both CMake and Ninja. If you already have Visual Studio, use **Modify** to add missing components.
+2. Install [Git for Windows](https://gitforwindows.org/) and [Python 3.10 or newer](https://www.python.org/downloads/windows/). Make sure Git and either `python` or `py -3` work in your terminal. Git is required even if you download the source ZIP.
+3. Download the [NASM 2.16.03 win64 ZIP](https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/), extract it and add the folder containing `nasm.exe` to your user `PATH`.
+
+I tested MSVC 14.51 (Build Tools 2026), CMake 4.3.1, Ninja 1.13.2 and Python 3.13 locally. The project requires **CMake 3.21+** for C17. The generated `build.ninja` in that setup requires Ninja 1.8 or newer. I haven't tested the oldest supported versions of Ninja or Windows. If you install [CMake](https://cmake.org/download/) and [Ninja](https://github.com/ninja-build/ninja/releases/tag/v1.13.2) separately, add them to `PATH`.
+
+Open a **new PowerShell or Command Prompt** so it picks up the updated `PATH`. Use a short path without spaces for EDK II. From a directory such as `C:\src`, run:
+
+```powershell
 git clone https://github.com/SomanoX/hl-uefi.git
 cd hl-uefi
-build.cmd
+.\build.cmd
 ```
 
-If you downloaded a source ZIP, extract it and run `build.cmd` from the directory containing this README. The first build downloads the pinned upstream revisions, applies the six patches, builds the EDK II C runtime, then compiles and links the game. The output is **`fwgs-uefi\halflife.efi`**. Run the same command again after editing the port. You only need the retail game files when you play or run the QEMU game test.
+If you downloaded a source ZIP, extract it and run `.\build.cmd` in the folder containing this README. The script sets up the x64 Visual Studio environment for this build. You can also use an existing **x64 Native Tools Command Prompt**.
+
+The first build downloads the pinned Xash3D FWGS, HLSDK Portable and EDK II repositories, including libc, BaseTools and required submodules. It applies the six patches, builds the C runtime and links **`fwgs-uefi\halflife.efi`**. Run the same command again after editing the port. You only need the retail game files when you play or run the QEMU game test.
 
 The pinned revisions and patch destinations are in [source/prepare.py](source/prepare.py). The compiler, assembler and linker commands are in [build.cmd](build.cmd) and [source/native/link_native.py](source/native/link_native.py).
 

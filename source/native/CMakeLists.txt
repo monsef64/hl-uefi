@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(half_life_uefi C CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
