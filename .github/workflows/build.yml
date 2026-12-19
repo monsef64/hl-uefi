@@ -34,17 +34,15 @@ jobs:
       - name: Package bootable UEFI application
         shell: pwsh
         run: |
-          $files = @(Get-ChildItem -Path . -Recurse -File -Filter *.efi |
-            Where-Object { $_.FullName -notlike "$env:GITHUB_WORKSPACE\uefi-artifact\*" })
-
-          if ($files.Count -ne 1) {
-            Write-Error "Expected exactly one .efi file from build.cmd, found $($files.Count): $($files.FullName -join ', ')"
+          $source = Join-Path $env:GITHUB_WORKSPACE "fwgs-uefi\halflife.efi"
+          if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            Write-Error "Game EFI output not found: $source"
             exit 1
           }
 
           $destination = Join-Path $env:GITHUB_WORKSPACE "uefi-artifact\EFI\BOOT\BOOTX64.EFI"
           New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
-          Copy-Item -LiteralPath $files[0].FullName -Destination $destination
+          Copy-Item -LiteralPath $source -Destination $destination
 
       - name: Build the firmware diagnostic
         shell: pwsh
