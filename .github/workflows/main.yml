@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - name: Set up NASM
         shell: pwsh
         run: |
@@ -25,9 +26,31 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             "$env:ProgramFiles\NASM" >> $env:GITHUB_PATH
           }
+
       - name: Build the game from a standard command prompt
         shell: cmd
         run: call build.cmd
+
+      - name: Package bootable UEFI application
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE "fwgs-uefi\halflife.efi"
+          if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            Write-Error "Game EFI output not found: $source"
+            exit 1
+          }
+
+          $destination = Join-Path $env:GITHUB_WORKSPACE "uefi-artifact\EFI\BOOT\BOOTX64.EFI"
+          New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+          Copy-Item -LiteralPath $source -Destination $destination
+
       - name: Build the firmware diagnostic
         shell: pwsh
         run: ./source/build-probe.ps1
+
+      - name: Publish bootable UEFI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hl-uefi-bootx64
+          path: uefi-artifact/EFI/BOOT/BOOTX64.EFI
+          if-no-files-found: error
